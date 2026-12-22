@@ -11,6 +11,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
 #include "ue_multiplayer.h"
+#include "Kismet/GameplayStatics.h"
 
 Aue_multiplayerCharacter::Aue_multiplayerCharacter()
 {
@@ -130,4 +131,38 @@ void Aue_multiplayerCharacter::DoJumpEnd()
 {
 	// signal the character to stop jumping
 	StopJumping();
+}
+
+void Aue_multiplayerCharacter::OpenLobby()
+{
+	if (UWorld* World = GetWorld())
+	{
+		/* 
+		 * Only first input is required which is the path to new level
+		 * we specify we will listen on LvlLobby
+		*/	
+		World->ServerTravel("/Game/ThirdPerson/Lvl_Lobby?listen");
+	}
+}
+
+void Aue_multiplayerCharacter::CallOpenLevel(const FString& Address)
+{
+	/*
+	 * this: We need to give an object to trace back to the world.
+	 * LevelName: Level or IP Address we want to follow.
+	 * We pass in a C style *string. 
+	 */
+	UGameplayStatics::OpenLevel(this, *Address);
+}
+
+void Aue_multiplayerCharacter::CallClientTravel(const FString& Address)
+{
+	if (APlayerController* PlayerController = GetGameInstance()->GetFirstLocalPlayerController())
+	{
+		/*
+		 * Address: Takes FString instead of c style string.
+		 * Travel_Absolute: Specify ETravelType on travelling to level.
+		 */
+		PlayerController->ClientTravel(Address, ETravelType::TRAVEL_Absolute);
+	}
 }
