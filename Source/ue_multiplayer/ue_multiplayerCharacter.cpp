@@ -12,6 +12,8 @@
 #include "InputActionValue.h"
 #include "ue_multiplayer.h"
 #include "Kismet/GameplayStatics.h"
+#include "OnlineSubsystem.h"
+#include "Interfaces/OnlineSessionInterface.h"
 
 Aue_multiplayerCharacter::Aue_multiplayerCharacter()
 {
@@ -49,6 +51,15 @@ Aue_multiplayerCharacter::Aue_multiplayerCharacter()
 
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
+
+	/*Online Subsystem*/
+	IOnlineSubsystem* OnlineSubsystem = IOnlineSubsystem::Get();
+	if (!OnlineSubsystem)
+		return;
+	OnlineSessionInterface = OnlineSubsystem->GetSessionInterface();
+
+	if (GEngine)
+		GEngine->AddOnScreenDebugMessage(-1, 13.f, FColor::Blue, FString::Printf(TEXT("Found subsystem %s"), *OnlineSubsystem->GetSubsystemName().ToString()));
 }
 
 void Aue_multiplayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
