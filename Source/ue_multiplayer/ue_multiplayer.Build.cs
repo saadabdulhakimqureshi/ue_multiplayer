@@ -18,8 +18,10 @@ public class ue_multiplayer : ModuleRules
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
-			"Slate"
-		});
+			"Slate",
+			"OnlineSubsystemSteam",
+            "OnlineSubsystem"
+        });
 
 		PrivateDependencyModuleNames.AddRange(new string[] { });
 
