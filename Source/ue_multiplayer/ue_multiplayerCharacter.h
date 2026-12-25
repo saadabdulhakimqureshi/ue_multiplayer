@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
+#include "Interfaces/OnlineSessionInterface.h"
 #include "ue_multiplayerCharacter.generated.h"
 
 class USpringArmComponent;
@@ -110,6 +111,17 @@ public:
 
 	// Pointer to the online session interface
 	//IOnlineSessionPtr OnlineSessionInterface;
-	TSharedPtr<class IOnlineSession, ESPMode::ThreadSafe> OnlineSessionInterface;
+	IOnlineSessionPtr OnlineSessionInterface;
+	
+protected:
+	UFUNCTION(BlueprintCallable)
+	void CreateGameSession();
+	
+	// Callback for creating a session
+	void OnCreateSessionComplete(FName SessionName, bool bWasSuccessful);
+	
+private:
+	// Delegate we will bind to.
+	FOnCreateSessionCompleteDelegate CreateSessionCompleteDelegate;
 };
 

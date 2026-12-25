@@ -10,12 +10,15 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
+#include "Online.h"
 #include "ue_multiplayer.h"
 #include "Kismet/GameplayStatics.h"
 #include "OnlineSubsystem.h"
-#include "Interfaces/OnlineSessionInterface.h"
+#include "OnlineSessionSettings.h"
 
-Aue_multiplayerCharacter::Aue_multiplayerCharacter()
+Aue_multiplayerCharacter::Aue_multiplayerCharacter() :
+// We will initialize the delegate and bind the static reference to the class callback function
+CreateSessionCompleteDelegate(FOnCreateSessionCompleteDelegate::CreateUObject(this, &ThisClass::OnCreateSessionComplete))
 {
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
@@ -175,5 +178,56 @@ void Aue_multiplayerCharacter::CallClientTravel(const FString& Address)
 		 * Travel_Absolute: Specify ETravelType on travelling to level.
 		 */
 		PlayerController->ClientTravel(Address, ETravelType::TRAVEL_Absolute);
+	}
+}
+
+void Aue_multiplayerCharacter::CreateGameSession()
+{
+	// Called when pressing the 1 key
+	if (!OnlineSessionInterface.IsValid())
+	{
+		return;
+	}
+	
+	// Destroy existing session if it exists.
+	 if (auto ExistingSession = OnlineSessionInterface->GetNamedSession(NAME_GameSession) != nullptr)
+	 {
+		 OnlineSessionInterface->DestroySession(NAME_GameSession);
+	 }
+	 
+	// We will pass our complete delegate	 
+	OnlineSessionInterface->AddOnCreateSessionCompleteDelegate_Handle(CreateSessionCompleteDelegate);
+	
+	/*
+	 *We will create a new game session using a local player's net id. 
+	 *Needs dereferencing for net id and session settings.
+	 */
+	TSharedPtr<FOnlineSessionSettings> SessionSettings = MakeShareable(new FOnlineSessionSettings());
+	SessionSettings->bIsLANMatch = false; // We want to connect over the internet.
+	SessionSettings->NumPublicConnections = 4; // We can have a total of four players in the session.
+	SessionSettings->bAllowJoinInProgress = true;
+	SessionSettings->bAllowJoinViaPresence = true;// Region based connection.
+	SessionSettings->bShouldAdvertise = true;// Allow the session to be public.
+	SessionSettings->bUsesPresence = true;// Region based connection.
+	
+	const ULocalPlayer* LocalPlayer = GetWorld()->GetFirstLocalPlayerFromController();
+	OnlineSessionInterface->CreateSession(*LocalPlayer->GetPreferredUniqueNetId(), NAME_GameSession, *SessionSettings);
+}
+
+void Aue_multiplayerCharacter::OnCreateSessionComplete(FName SessionName, bool bWasSuccessful)
+{
+	if (bWasSuccessful)
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 15.f, FColor::Blue, FString::Printf(TEXT("Created session: %s"), *SessionName.ToString()));
+		}
+	}
+	else
+	{
+		if (GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(-1, 15.f, FColor::Red, FString::Printf(TEXT("Failed to create session")));
+		}
 	}
 }
