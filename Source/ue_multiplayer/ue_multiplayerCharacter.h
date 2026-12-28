@@ -121,13 +121,16 @@ protected:
 	
 	// Callback for creating a session
 	void OnCreateSessionComplete(FName SessionName, bool bWasSuccessful);
-	// Callback for joining a session
+	// Callback for finding sessions
 	void OnFindSessionsComplete(bool bWasSuccessful);
+	// Callback for joining a session
+	void OnJoinSessionComplete(FName SessionName, EOnJoinSessionCompleteResult::Type Result);
 	
 private:
 	// Delegate we will bind to.
 	FOnCreateSessionCompleteDelegate CreateSessionCompleteDelegate;
 	FOnFindSessionsCompleteDelegate FindSessionsCompleteDelegate;
+	FOnJoinSessionCompleteDelegate JoinSessionCompleteDelegate;
 	
 	// We wanna be to access search results.
 	TSharedPtr<FOnlineSessionSearch> SessionSearch;
