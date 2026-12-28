@@ -116,12 +116,20 @@ public:
 protected:
 	UFUNCTION(BlueprintCallable)
 	void CreateGameSession();
+	UFUNCTION(BlueprintCallable)
+	void JoinGameSession();
 	
 	// Callback for creating a session
 	void OnCreateSessionComplete(FName SessionName, bool bWasSuccessful);
+	// Callback for joining a session
+	void OnFindSessionsComplete(bool bWasSuccessful);
 	
 private:
 	// Delegate we will bind to.
 	FOnCreateSessionCompleteDelegate CreateSessionCompleteDelegate;
+	FOnFindSessionsCompleteDelegate FindSessionsCompleteDelegate;
+	
+	// We wanna be to access search results.
+	TSharedPtr<FOnlineSessionSearch> SessionSearch;
 };
 

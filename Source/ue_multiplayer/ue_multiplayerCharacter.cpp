@@ -15,10 +15,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "OnlineSubsystem.h"
 #include "OnlineSessionSettings.h"
+#include "Online/OnlineSessionNames.h"
 
 Aue_multiplayerCharacter::Aue_multiplayerCharacter() :
 // We will initialize the delegate and bind the static reference to the class callback function
-CreateSessionCompleteDelegate(FOnCreateSessionCompleteDelegate::CreateUObject(this, &ThisClass::OnCreateSessionComplete))
+CreateSessionCompleteDelegate(FOnCreateSessionCompleteDelegate::CreateUObject(this, &ThisClass::OnCreateSessionComplete)),
+FindSessionsCompleteDelegate(FOnFindSessionsCompleteDelegate::CreateUObject(this, &ThisClass::OnFindSessionsComplete))
 {
 	// Set size for collision capsule
 	GetCapsuleComponent()->InitCapsuleSize(42.f, 96.0f);
@@ -209,9 +211,30 @@ void Aue_multiplayerCharacter::CreateGameSession()
 	SessionSettings->bAllowJoinViaPresence = true;// Region based connection.
 	SessionSettings->bShouldAdvertise = true;// Allow the session to be public.
 	SessionSettings->bUsesPresence = true;// Region based connection.
+	SessionSettings->bUseLobbiesIfAvailable = true;
 	
 	const ULocalPlayer* LocalPlayer = GetWorld()->GetFirstLocalPlayerFromController();
 	OnlineSessionInterface->CreateSession(*LocalPlayer->GetPreferredUniqueNetId(), NAME_GameSession, *SessionSettings);
+}
+
+void Aue_multiplayerCharacter::JoinGameSession()
+{
+	if (!OnlineSessionInterface.IsValid()) return;
+
+	// Adding our delegate to the list so our callback is called when session is found.
+	OnlineSessionInterface->AddOnFindSessionsCompleteDelegate_Handle(FindSessionsCompleteDelegate);	
+	
+	/*
+	 * Find game sessions 
+	 */
+	SessionSearch = MakeShareable(new FOnlineSessionSearch());
+	// Using dev app id 480, lots of people may be using this. 480 is the dev app id for space wars, a sample game by steam. 
+	SessionSearch->MaxSearchResults = 10000;
+	SessionSearch->bIsLanQuery = false;
+	SessionSearch->QuerySettings.Set(SEARCH_LOBBIES, true, EOnlineComparisonOp::Equals);
+
+	const ULocalPlayer* LocalPlayer = GetWorld()->GetFirstLocalPlayerFromController();
+	OnlineSessionInterface->FindSessions(*LocalPlayer->GetPreferredUniqueNetId(), SessionSearch.ToSharedRef());
 }
 
 void Aue_multiplayerCharacter::OnCreateSessionComplete(FName SessionName, bool bWasSuccessful)
@@ -221,4 +244,16 @@ void Aue_multiplayerCharacter::OnCreateSessionComplete(FName SessionName, bool b
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 15.f, FColor::Green, FString::Printf(TEXT("Created session: %s"), *SessionName.ToString()));
 	else
 		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 15.f, FColor::Red, FString::Printf(TEXT("Failed to create session")));
+}
+
+void Aue_multiplayerCharacter::OnFindSessionsComplete(bool bWasSuccessful)
+{
+	// Looping through session
+	for (auto Result: SessionSearch->SearchResults)
+	{
+		// Getting data for session.
+		FString Id = Result.GetSessionIdStr();
+		FString User = Result.Session.OwningUserName;
+		if (GEngine) GEngine->AddOnScreenDebugMessage(-1, 15.f, FColor::Cyan, FString::Printf(TEXT("Id: %s, User: %s"), *Id, *User));
+	}
 }
