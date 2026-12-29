@@ -286,6 +286,8 @@ void Aue_multiplayerCharacter::OnFindSessionsComplete(bool bWasSuccessful)
 			 */
 			const ULocalPlayer* LocalPlayer = GetWorld()->GetFirstLocalPlayerFromController();
 			OnlineSessionInterface->JoinSession(*LocalPlayer->GetPreferredUniqueNetId(), NAME_GameSession, Result);
+			
+			break;
 		}
 	}
 }
@@ -293,6 +295,7 @@ void Aue_multiplayerCharacter::OnFindSessionsComplete(bool bWasSuccessful)
 void Aue_multiplayerCharacter::OnJoinSessionComplete(FName SessionName, EOnJoinSessionCompleteResult::Type Result)
 {
 	if (!OnlineSessionInterface.IsValid()) return;
+	if (!Result == EOnJoinSessionCompleteResult::Success) return;
 	
 	// Get the Ip address.
 	FString Address;
